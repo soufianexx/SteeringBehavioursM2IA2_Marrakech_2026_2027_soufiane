@@ -27,11 +27,11 @@ Ensemble d'applications et d'exercices interactifs en **p5.js** mettant en œuvr
 <!-- AUTO-GENERATED:SKETCHES:START -->
 | Dossier | Description | Fichiers principaux |
 | --- | --- | --- |
-| `1-Seek/` | Comportement de base **Seek** & **Flee** vers une cible | `sketch.js`, `soundEngine.js`, `target.js`, `targetFragment.js`, `test.js`, `vehicle.js` |
+| `1-Seek/` | Comportement de base **Seek** & **Flee** vers une cible | `sketch.js`, `target.js`, `test.js`, `vehicle.js` |
 | `10-missiles genetic algo/` | Sketch p5.js `10-missiles genetic algo` | `dna.js`, `obstacle.js`, `population.js`, `rocket.js`, `sketch.js` |
-| `2-PursueEvade/` | Comportements **Pursuit** & **Evasion** avec cible mobile | `attackerPlane.js`, `battlePlane.js`, `bouncingBall.js`, `explosionParticle.js`, `flare.js`, `missile.js`, `plane.js`, `sketch.js`, `smokePuff.js`, `target.js`, `targetPlane.js`, `vehicle.js` |
+| `2-PursueEvade/` | Comportements **Pursuit** & **Evasion** avec cible mobile | `avion.js`, `avionAttaquant.js`, `avionCible.js`, `bouncingBall.js`, `explosion.js`, `missile.js`, `sketch.js`, `target.js`, `ui.js`, `vehicle.js` |
 | `2-PursueEvade_correction/` | Correction de **Pursuit** & **Evasion** | `bouncingBall.js`, `sketch.js`, `target.js`, `vehicle.js` |
-| `3-Arrival/` | Comportement **Arrival** avec zone de freinage | `cockroachLeader.js`, `cockroachMissile.js`, `cockroachSoldier.js`, `food.js`, `gridShaderLayer.js`, `ringHitEffect.js`, `sketch.js`, `snake.js`, `snakeHead.js`, `snakeRing.js`, `snakeShaderTexture.js`, `textFragment.js`, `texteAnime.js`, `vehicle.js` |
+| `3-Arrival/` | Comportement **Arrival** avec zone de freinage | `anneau.js`, `ecrans.js`, `fruit.js`, `jeu.js`, `niveau.js`, `obstacle.js`, `particules.js`, `sketch.js`, `snake.js`, `snakeChasseur.js`, `snakeErrant.js`, `snakeJoueur.js`, `sons.js`, `teteSerpent.js`, `ui.js`, `vehicle.js` |
 | `3-Arrival_correction/` | Correction **Arrival** + démonstrations `Snake` / `SnakeWander` | `sketch.js`, `snake.js`, `snakeWander.js`, `vehicle.js` |
 | `4-Wander/` | Comportement **Wander** avec traînée et sprite | `sketch.js`, `vehicle.js` |
 | `5-1-ScalarProjection/` | Sketch p5.js `5-1-ScalarProjection` | `sketch.js` |
@@ -61,6 +61,8 @@ Puis ouvrir `http://localhost:8000/1-Seek/` (ou le dossier de votre choix) dans 
 ## Journal des évolutions récentes
 
 <!-- AUTO-GENERATED:CHANGELOG:START -->
+- **2026-11-24** : Branche `mon-travail` : import des nouveaux dossiers et documents du dépôt du prof. `1-Seek`, `2-PursueEvade` et `3-Arrival` gardent la version de cette branche (celle du prof est dans `main`) : combat d'avions avec lock, missiles `pursuePerfect`, `evadePerfect`, esquive, riposte et limite de tir dans `2-PursueEvade` ; jeu de serpent *Ondula* (menu, 3 niveaux, fruits, ennemis, obstacles, boost, sons) dans `3-Arrival` (`specification.md`).
+- Les entrées ci-dessous qui concernent `1-Seek`, `2-PursueEvade` et `3-Arrival` décrivent la version du prof (`main`).
 - **2026-11-24** : Mise à jour de `5-3-PathFollowingComplex` : portage du comportement `wander()` de `4-Wander` dans `Vehicle` (touche `W`/`w` pour créer des véhicules verts errants avec rebouclage aux bords et debug complet), panneau UI flottant repliable en haut à droite, correction du curseur **Largeur du circuit**, ajout du bouton **+ Créer un serpent (T)** et de la checkbox **Mode Debug (touche D)**.
 - **2026-11-24** : Mise à jour de `5-3-PathFollowingComplex` : correction des événements UI (largeur du circuit, protection contre le drag dans `#controls`), ajout du curseur **Espacement entre entités** (`10..120` px) pilotant `separationDistance` sur les véhicules et les serpents.
 - **2026-11-24** : Implémentation canonique de **Wander** (Craig Reynolds GDC 1999) dans `4-Wander` (`4-specification.md`) : pipeline `applyBehaviors()` → `applyForce()` → `update()`, visualisation debug complète (cercle, distance, rayon, point cible, direction désirée, force de steering, vitesse) et panneau de contrôle repliable.

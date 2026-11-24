@@ -631,3 +631,19 @@ Avant toute modification de code :
   - En attente de retours de test sur `5-3-PathFollowingComplex/index.html` ou de nouvelles tâches.
 - **Points d'attention / bugs connus** :
   - Aucun bug connu ; 6/6 tests unitaires passent.
+
+### Passation #27 — 2026-11-24
+- **Assistant sortant** : Claude
+- **Travail effectué** (branche `mon-travail`) :
+  - `2-PursueEvade` : combat d'avions (`Avion`, `AvionAttaquant`, `AvionCible`, `Missile`, `Explosion`), avec `pointInterception`, `pursuePerfect` et `evadePerfect` dans `Vehicle`.
+  - `3-Arrival` : jeu *Ondula* (voir `3-Arrival/specification.md`).
+  - Import des nouveaux dossiers et documents du prof depuis `upstream/main`.
+- **Décisions prises** :
+  - `main` = version du prof. `mon-travail` garde sa propre version de `1-Seek`, `2-PursueEvade` et `3-Arrival` : les deux versions ont des classes différentes et ne se fusionnent pas.
+- **Points d'attention / bugs connus** :
+  - Code écrit avant ces règles : `Explosion` (`2-PursueEvade`), `Obstacle`, `Fruit` et `Particules` (`3-Arrival`) ne sont pas des sous-classes de `Vehicle`. Il n'y a pas de `applyBehaviors()`, et `dist()` est utilisé au lieu de `magSq()`.
+  - Fichiers dont le nom ne suit pas la classe : `3-Arrival/ui.js` (`PanneauReglages`).
+  - `2-PursueEvade/index.html` charge `p5.sound` : la page reste bloquée sur « Loading... » en `file://` (elle fonctionne avec Live Server).
+  - `5-1-ScalarProjection/index.html` (version du prof) charge un `vehicle.js` absent du dépôt.
+- **Prochaines étapes** :
+  - Mettre `2-PursueEvade` et `3-Arrival` en conformité avec `ARCHITECTURE.md`, si demandé.
