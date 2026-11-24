@@ -25,7 +25,7 @@ function draw() {
   background("black");
 
   // A partir de maintenant toutes les formes pleines seront en rouge
-  fill("red");
+  fill("green");
   // pas de contours pour les formes.
   noStroke();
 

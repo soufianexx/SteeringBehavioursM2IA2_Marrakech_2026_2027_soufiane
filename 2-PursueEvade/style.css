@@ -1,8 +1,52 @@
 html, body {
   margin: 0;
   padding: 0;
+  overflow: hidden;
 }
 
 canvas {
   display: block;
+}
+
+#panneau {
+  position: fixed;
+  top: 10px;
+  right: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(40, 40, 40, 0.75);
+  color: white;
+  font: 14px sans-serif;
+}
+
+#panneau .ligne {
+  display: grid;
+  grid-template-columns: 115px 140px 55px;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+#panneau .valeur {
+  text-align: right;
+}
+
+#panneau button {
+  margin-top: 8px;
+}
+
+#panneau .bascule {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 5px;
+  border: 1px solid #888;
+  border-radius: 4px;
+  background: #555;
+  color: white;
+  cursor: pointer;
+}
+
+#panneau .bascule.actif {
+  background: #2e7d32;
 }

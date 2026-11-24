@@ -1,8 +1,226 @@
 html, body {
   margin: 0;
   padding: 0;
+  overflow: hidden;
+  background: #0b1220;
 }
 
 canvas {
   display: block;
+}
+
+#panneau, #ecran {
+  font-family: system-ui, "Segoe UI", Arial, sans-serif;
+  color: white;
+}
+
+/* ---------- panneau de réglages ---------- */
+
+#panneau {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.5);
+  font-size: 13px;
+  z-index: 2;
+}
+
+#panneau .titre {
+  width: 100%;
+  border: none;
+  background: none;
+  color: white;
+  font: inherit;
+  font-weight: bold;
+  text-align: right;
+  cursor: pointer;
+}
+
+#panneau .ligne {
+  display: grid;
+  grid-template-columns: 130px 120px 34px;
+  align-items: center;
+  gap: 8px;
+  margin: 5px 0;
+}
+
+#panneau .valeur {
+  text-align: right;
+}
+
+/* ---------- écrans ---------- */
+
+#ecran {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
+  overflow: auto;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
+  z-index: 1;
+}
+
+#ecran.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#ecran .carte {
+  max-width: 760px;
+  padding: 28px 36px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 24px;
+  background: rgba(8, 14, 28, 0.72);
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.5);
+  text-align: center;
+  animation: apparition 0.45s ease-out;
+}
+
+#ecran h1 {
+  margin: 0;
+  font-size: 76px;
+  line-height: 1.1;
+  letter-spacing: 6px;
+}
+
+#ecran h1 span {
+  display: inline-block;
+  background: linear-gradient(180deg, #d8fff0, #2ec4b6 60%, #1f7bff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: onde 2.4s ease-in-out infinite;
+}
+
+#ecran h2 {
+  margin: 0 0 8px;
+  font-size: 44px;
+}
+
+#ecran h2.perdu {
+  color: #ff7a7a;
+}
+
+#ecran h2.gagne {
+  color: #ffd23f;
+}
+
+#ecran p {
+  margin: 6px 0;
+}
+
+#ecran .sous-titre {
+  font-size: 18px;
+  opacity: 0.85;
+}
+
+#ecran .score {
+  font-size: 30px;
+  font-weight: bold;
+}
+
+#ecran .record {
+  color: #ffd23f;
+  font-weight: bold;
+}
+
+#ecran .aide {
+  margin-top: 18px;
+  font-size: 13px;
+  opacity: 0.75;
+}
+
+#ecran .niveaux {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  margin: 22px 0;
+}
+
+#ecran button {
+  font: inherit;
+  color: white;
+  cursor: pointer;
+  transition: transform 0.15s, border-color 0.15s;
+}
+
+#ecran button:hover {
+  transform: translateY(-3px);
+}
+
+#ecran .niveau {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 200px;
+  padding: 16px;
+  border: 3px solid rgba(255, 255, 255, 0.15);
+  border-radius: 16px;
+  text-align: left;
+}
+
+#ecran .niveau.choisi {
+  border-color: #ffd23f;
+}
+
+#ecran .niveau strong {
+  font-size: 20px;
+}
+
+#ecran .niveau span {
+  min-height: 40px;
+  font-size: 14px;
+}
+
+#ecran .niveau em {
+  font-size: 13px;
+  font-style: normal;
+  opacity: 0.85;
+}
+
+#ecran .actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+#ecran .principal, #ecran .secondaire {
+  padding: 12px 30px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#ecran .principal {
+  background: linear-gradient(90deg, #15968a, #1f6be0);
+}
+
+#ecran .secondaire {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+@keyframes onde {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-12px); }
+}
+
+@keyframes apparition {
+  from { opacity: 0; transform: translateY(24px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #ecran h1 span, #ecran .carte { animation: none; }
 }

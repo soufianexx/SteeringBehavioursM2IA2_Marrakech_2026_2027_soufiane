@@ -17,6 +17,20 @@ class Vehicle {
     this.wanderTheta = -Math.PI / 2;
     this.displaceRange = 0.3;
 
+    // dernière direction connue (vecteur de norme 1), lissée
+    this.direction = createVector(1, 0);
+
+    // obstacle en cours de contournement et côté choisi (comportement avoid)
+    this.evitement = null;
+  }
+
+  // Met à jour la direction. Si le véhicule est presque immobile, on garde la dernière connue
+  majDirection() {
+    if (this.vel.magSq() < 1) return;
+    const nouvelle = this.vel.copy().normalize();
+    this.direction.lerp(nouvelle, 0.35);
+    if (this.direction.magSq() < 1e-6) this.direction.set(nouvelle);
+    this.direction.normalize();
   }
 
   // Permet de rester dans les limites d'une zone rectangulaire.
@@ -48,17 +62,19 @@ class Vehicle {
       vitesseDesiree = createVector(-this.maxSpeed, this.vel.y);
     }
 
+    // dans un coin, on garde aussi la correction horizontale
+    const vx = vitesseDesiree === null ? this.vel.x : vitesseDesiree.x;
     if (this.pos.y < yBordHaut) {
-      vitesseDesiree = createVector(this.vel.x, this.maxSpeed);
+      vitesseDesiree = createVector(vx, this.maxSpeed);
     } else if (this.pos.y > yBordBas) {
-      vitesseDesiree = createVector(this.vel.x, -this.maxSpeed);
+      vitesseDesiree = createVector(vx, -this.maxSpeed);
     }
 
     if (vitesseDesiree !== null) {
       vitesseDesiree.setMag(this.maxSpeed);
       const force = p5.Vector.sub(vitesseDesiree, this.vel);
       force.limit(this.maxForce);
-      return vitesseDesiree;
+      return force;
     }
 
     if (Vehicle.debug) {
@@ -169,8 +185,13 @@ class Vehicle {
     let prediction = vehicle.vel.copy();
     prediction.mult(10);
     target.add(prediction);
-    fill(0, 255, 0);
-    circle(target.x, target.y, 16);
+    if (Vehicle.debug) {
+      push();
+      noStroke();
+      fill(0, 255, 0);
+      circle(target.x, target.y, 16);
+      pop();
+    }
     return this.seek(target);
   }
 
@@ -181,8 +202,77 @@ class Vehicle {
     return this.seek(target, true, d);
   }
 
+  // inverse de seek
   flee(target) {
-    // recopier code de flee de l'exemple précédent
+    return this.seek(target).mult(-1);
+  }
+
+  // Evitement d'obstacles circulaires (objets avec pos et r) : si l'un d'eux est devant nous,
+  // on le contourne par le côté ; si on est dedans, on en sort.
+  // but (facultatif) : position que l'on cherche à atteindre, pour contourner du bon côté.
+  avoid(obstacles, but = null, distanceVue = 80) {
+    const marge = 14;
+    const devant = p5.Vector.mult(this.direction, distanceVue).add(this.pos);
+    const aMiChemin = p5.Vector.mult(this.direction, distanceVue / 2).add(this.pos);
+
+    // l'obstacle contourné est loin : on oublie le côté choisi
+    if (this.evitement !== null
+      && this.pos.dist(this.evitement.obstacle.pos) - this.evitement.obstacle.r > 150) {
+      this.evitement = null;
+    }
+
+    let menace = null;
+    let distanceMin = Infinity;
+    for (const o of obstacles) {
+      const rayon = o.r + this.r + marge;
+      const touche = [this.pos, aMiChemin, devant].some(p => p.dist(o.pos) < rayon);
+      const d = this.pos.dist(o.pos) - o.r;
+      if (touche && d < distanceMin) {
+        distanceMin = d;
+        menace = o;
+      }
+    }
+    if (menace === null) return createVector(0, 0);
+
+    // on choisit un côté une seule fois par obstacle : en changer à chaque frame
+    // ferait hésiter le véhicule sur place
+    const versObstacle = p5.Vector.sub(menace.pos, this.pos);
+    if (this.evitement === null || this.evitement.obstacle !== menace) {
+      const produit = this.direction.x * versObstacle.y - this.direction.y * versObstacle.x;
+      this.evitement = { obstacle: menace, cote: produit > 0 ? -1 : 1 };
+    }
+    // on tourne autour de l'obstacle de ce côté
+    const tangente = createVector(-versObstacle.y, versObstacle.x).normalize();
+    if (but !== null) {
+      // on passe du côté du but, sauf s'il est à peu près derrière l'obstacle
+      const alignement = tangente.dot(p5.Vector.sub(but, this.pos).normalize());
+      if (Math.abs(alignement) > 0.3) this.evitement.cote = alignement > 0 ? 1 : -1;
+    }
+    const desiree = tangente.mult(this.evitement.cote);
+
+    // trop près du bord de l'obstacle : on s'en éloigne aussi
+    if (distanceMin < this.r + marge && versObstacle.magSq() > 0) {
+      desiree.sub(versObstacle.normalize());
+    }
+
+    desiree.setMag(this.maxSpeed);
+    return desiree.sub(this.vel).limit(this.maxForce);
+  }
+
+  // Séparation : on s'éloigne des véhicules trop proches
+  separate(vehicules, distance = 80) {
+    const somme = createVector(0, 0);
+    for (const v of vehicules) {
+      const ecart = p5.Vector.sub(this.pos, v.pos);
+      const d = ecart.mag();
+      // d = 0 : soi-même, ou superposition exacte
+      if (v === this || d === 0 || d > distance) continue;
+      somme.add(ecart.div(d * d));
+    }
+    if (somme.magSq() === 0) return somme;
+
+    somme.setMag(this.maxSpeed);
+    return somme.sub(this.vel).limit(this.maxForce);
   }
 
   seek(target, arrival = false, d=0) {
@@ -215,7 +305,7 @@ class Vehicle {
       // qui devient inversement proportionnelle à la distance.
       // si d = rayon alors desiredSpeed = maxSpeed
       // si d = 0 alors desiredSpeed = 0
-      if (distance < this.rayonZoneDeFreinage) {
+      if (distance < this.rayonZoneDeFreinage && d < this.rayonZoneDeFreinage) {
         valueDesiredSpeed = map(distance, d, this.rayonZoneDeFreinage, 0, this.maxSpeed);
       }
     }

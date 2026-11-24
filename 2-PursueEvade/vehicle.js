@@ -1,4 +1,7 @@
 class Vehicle {
+  // mode debug, partagé par tous les véhicules (touche "d" ou checkbox)
+  static debug = false;
+
   constructor(x, y) {
     // position du véhicule
     this.pos = createVector(x, y);
@@ -12,163 +15,194 @@ class Vehicle {
     this.maxForce = 0.25;
     // rayon du véhicule
     this.r = 16;
+    // couleur du véhicule
+    this.couleur = "white";
+
+    // pour le comportement wander
+    this.distanceCercle = 150;
+    this.wanderRadius = 50;
+    this.wanderTheta = -Math.PI / 2;
+    this.displaceRange = 0.3;
   }
 
-  /*
-   seek est une méthode qui permet de faire se rapprocher le véhicule de la cible passée en paramètre
-   */
-    seek(target) {
-    // on calcule la direction vers la cible
-    // C'est l'ETAPE 1 (action : se diriger vers une cible)
-    let force = p5.Vector.sub(target, this.pos);
+  // --------------------------------------------
+  // COMPORTEMENTS : ils renvoient une force, sans l'appliquer et sans rien dessiner
+  // --------------------------------------------
 
-    // Dessous c'est l'ETAPE 2 : le pilotage (comment on se dirige vers la cible)
-    // on limite ce vecteur à la longueur maxSpeed
+  /*
+   seek permet de faire se rapprocher le véhicule de la cible passée en paramètre (un vecteur)
+   */
+  seek(target) {
+    // ETAPE 1 (action : se diriger vers une cible) : la vitesse désirée
+    let force = p5.Vector.sub(target, this.pos);
     force.setMag(this.maxSpeed);
-    // on calcule la force à appliquer pour atteindre la cible
+
+    // ETAPE 2 : le pilotage. force = vitesse désirée - vitesse actuelle
     force.sub(this.vel);
-    // on limite cette force à la longueur maxForce
     force.limit(this.maxForce);
-    // on applique la force au véhicule
     return force;
   }
 
   // inverse de seek !
-  flee(target, distanceDeDetection = Infinity) {
-    return this.seek(target.pos, distanceDeDetection).mult(-1);
+  flee(target) {
+    return this.seek(target.pos).mult(-1);
   }
 
-  /* Poursuite d'un point devant la target !
-     cette methode renvoie la force à appliquer au véhicule
-  */
+  /* Poursuite d'un point situé 20 frames devant la target */
   pursue(target) {
-
-    // On dessine le vecteur vitesse de la target
-    this.drawVector(target.pos, target.vel.copy().mult(10));
-
-    // TODO
-    // 1 - calcul de la position future de la cible
-    // on fait une copie de la vitesse de la target
-    // (pour ne pas modifier la vitesse de la target)
     let targetAhead = target.vel.copy();
-
-    // et on le multiplie par 10 (10 frames)
-    // 2 - prediction dans 10 frames = 10 fois la longueur du vecteur
-    // (on multiplie le vecteur vitesse par 10)
-    // TODO
     targetAhead.mult(20);
-
-    // 3 - on positionne  la target au bout de ce vecteur
-    // (on ajoute ce vecteur à la position de la target)
-    // TODO
     targetAhead.add(target.pos);
-
-    // 4 -dessin du point devant la target
-    fill("green");
-    circle(targetAhead.x, targetAhead.y, 16); 
-
-    // 6 - appel à seek avec ce point comme cible 
-    let force = this.seek(targetAhead);
-
-    // n'oubliez pas, on renvoie la force à appliquer au véhicule !
-    return force;
+    return this.seek(targetAhead);
   }
 
-  /* inverse de pursue
-     cette methode renvoie la force à appliquer au véhicule
-  */
+  /* inverse de pursue */
   evade(target) {
-    // TODO : on inverse la logique de pursue
-    let force = this.pursue(target).mult(-1);
+    return this.pursue(target).mult(-1);
+  }
+
+  /*
+   Point où ce véhicule, à sa vitesse max, rencontrera le véhicule passé en paramètre
+   si ce dernier continue tout droit.
+
+   On cherche t (en frames) tel que |r + v.t| = maxSpeed.t
+     r = vecteur de ce véhicule vers l'autre, v = vitesse de l'autre
+   ce qui donne : (v.v - maxSpeed²).t² + 2(r.v).t + r.r = 0
+   S'il n'y a pas de solution (l'autre est trop rapide), on vise sa position actuelle.
+  */
+  pointInterception(vehicle, tempsMax = 120) {
+    const r = p5.Vector.sub(vehicle.pos, this.pos);
+    const a = vehicle.vel.magSq() - this.maxSpeed * this.maxSpeed;
+    const b = 2 * r.dot(vehicle.vel);
+    const c = r.magSq();
+    const EPSILON = 1e-6;
+
+    let t = -1;
+    if (Math.abs(a) < EPSILON) {
+      // vitesses égales : l'équation devient linéaire
+      if (Math.abs(b) > EPSILON) t = -c / b;
+    } else {
+      const delta = b * b - 4 * a * c;
+      if (delta >= 0) {
+        const racine = Math.sqrt(delta);
+        const solutions = [(-b - racine) / (2 * a), (-b + racine) / (2 * a)]
+          .filter(s => s > 0);
+        // plus petite solution positive
+        if (solutions.length > 0) t = Math.min(...solutions);
+      }
+    }
+
+    if (!(t > 0)) return vehicle.pos.copy();
+
+    t = Math.min(t, tempsMax);
+    return p5.Vector.mult(vehicle.vel, t).add(vehicle.pos);
+  }
+
+  /* Poursuite parfaite : on vise le point d'interception */
+  pursuePerfect(vehicle) {
+    return this.seek(this.pointInterception(vehicle));
+  }
+
+  /* Fuite parfaite : force inverse de pursuePerfect */
+  evadePerfect(vehicle) {
+    return this.pursuePerfect(vehicle).mult(-1);
+  }
+
+  /* Déplacement aléatoire mais fluide (voir 4-Wander) */
+  wander() {
+    // centre du cercle, devant le véhicule
+    let pointDevant = this.vel.copy();
+    pointDevant.setMag(this.distanceCercle);
+    pointDevant.add(this.pos);
+
+    // point sur le cercle
+    let theta = this.wanderTheta + this.vel.heading();
+    let pointSurLeCercle = createVector(
+      this.wanderRadius * cos(theta), this.wanderRadius * sin(theta));
+    pointSurLeCercle.add(pointDevant);
+
+    // on fait varier un peu l'angle pour la prochaine frame
+    this.wanderTheta += random(-this.displaceRange, this.displaceRange);
+
+    let force = p5.Vector.sub(pointSurLeCercle, this.pos);
+    force.setMag(this.maxForce);
     return force;
   }
 
-  /**  Fonction de poursuite parfaite (avec le point devant la
-  target qui se rapproche quand le poursuiveur se rapproche)
-  */
-  pursuePerfect(vehicle) {
-    // Use the Law of Sines (https://en.wikipedia.org/wiki/Law_of_sines)
-    // to predict the right collision point
-    const speed_ratio = vehicle.vel.mag() / this.maxSpeed;
-    const target_angle = vehicle.vel.angleBetween(p5.Vector.sub(this.pos, vehicle.pos));
-    const my_angle = asin(sin(target_angle) * speed_ratio);
-    const dist = this.pos.dist(vehicle.pos);
-    const prediction = dist * sin(my_angle) / sin(PI - my_angle - target_angle);
-    const target = vehicle.vel.copy().setMag(prediction).add(vehicle.pos);
-    
-    drawArrow(vehicle.pos, p5.Vector.mult(vehicle.vel, 20), 'red');
-    drawArrow(this.pos, p5.Vector.sub(target, this.pos), 'green');
-    
-    fill(0, 255, 0);
-    circle(target.x, target.y, 8);
-    return this.seek(target);
+  /* Force qui ramène le véhicule vers l'intérieur du canvas près des bords */
+  boundaries(distance = 100) {
+    const dx = Math.min(distance, width / 4);
+    const dy = Math.min(distance, height / 4);
+    let desired = null;
+
+    if (this.pos.x < dx) {
+      desired = createVector(this.maxSpeed, this.vel.y);
+    } else if (this.pos.x > width - dx) {
+      desired = createVector(-this.maxSpeed, this.vel.y);
+    }
+    if (this.pos.y < dy) {
+      desired = createVector(desired ? desired.x : this.vel.x, this.maxSpeed);
+    } else if (this.pos.y > height - dy) {
+      desired = createVector(desired ? desired.x : this.vel.x, -this.maxSpeed);
+    }
+
+    if (desired === null) return createVector(0, 0);
+
+    desired.setMag(this.maxSpeed);
+    desired.sub(this.vel);
+    desired.limit(this.maxForce);
+    return desired;
   }
 
+  // --------------------------------------------
+  // DEPLACEMENT ET DESSIN
+  // --------------------------------------------
 
-  // applyForce est une méthode qui permet d'appliquer une force au véhicule
-  // en fait on additionne le vecteurr force au vecteur accélération
+  // on additionne le vecteur force au vecteur accélération
   applyForce(force) {
     this.acc.add(force);
   }
 
   update() {
-    // on ajoute l'accélération à la vitesse. L'accélération est un incrément de vitesse
-    // (accélératiion = dérivée de la vitesse)
+    // l'accélération est un incrément de vitesse
     this.vel.add(this.acc);
     // on contraint la vitesse à la valeur maxSpeed
     this.vel.limit(this.maxSpeed);
-    // on ajoute la vitesse à la position. La vitesse est un incrément de position, 
-    // (la vitesse est la dérivée de la position)
+    // la vitesse est un incrément de position
     this.pos.add(this.vel);
-
     // on remet l'accélération à zéro
     this.acc.set(0, 0);
   }
 
-  // On dessine le véhicule
+  // bloque la position à l'intérieur du canvas
+  resterDansCanvas() {
+    this.pos.x = constrain(this.pos.x, this.r, width - this.r);
+    this.pos.y = constrain(this.pos.y, this.r, height - this.r);
+  }
+
+  // On dessine le véhicule, orienté selon sa vitesse
   show() {
-    // formes fil de fer en blanc
+    push();
     stroke(255);
-    // épaisseur du trait = 2
     strokeWeight(2);
-
-    // formes pleines en blanc
-    fill(255);
-
-    // sauvegarde du contexte graphique (couleur pleine, fil de fer, épaisseur du trait, 
-    // position et rotation du repère de référence)
-    push();
-    // on déplace le repère de référence.
+    fill(this.couleur);
     translate(this.pos.x, this.pos.y);
-    // et on le tourne. heading() renvoie l'angle du vecteur vitesse (c'est l'angle du véhicule)
     rotate(this.vel.heading());
+    this.dessinerForme();
+    pop();
 
-    // Dessin d'un véhicule sous la forme d'un triangle. Comme s'il était droit, avec le 0, 0 en haut à gauche
+    if (Vehicle.debug) {
+      drawArrow(this.pos, p5.Vector.mult(this.vel, 10), "yellow");
+    }
+  }
+
+  // forme du véhicule, centrée en (0, 0) et tournée vers la droite
+  // (à redéfinir dans les sous-classes pour changer d'apparence)
+  dessinerForme() {
     triangle(-this.r, -this.r / 2, -this.r, this.r / 2, this.r, 0);
-    // Que fait cette ligne ?
-    //this.edges();
-
-    // draw velocity vector
-    pop();
-    this.drawVector(this.pos, this.vel.copy().mult(10));
   }
 
-  drawVector(pos, v) {
-    push();
-    // Dessin du vecteur depuis pos comme origne
-    strokeWeight(3);
-    stroke("red");
-    line(pos.x, pos.y, pos.x + v.x, pos.y + v.y);
-    // dessine une petite fleche au bout du vecteur vitesse
-    let arrowSize = 5;
-    translate(pos.x + v.x , pos.y + v.y);
-    rotate(v.heading());
-    translate(-arrowSize / 2, 0);
-    triangle(0, arrowSize / 2, 0, -arrowSize / 2, arrowSize, 0);
-    pop();
-  }
-
-  // que fait cette méthode ?
+  // le véhicule ré-apparait de l'autre côté du canvas
   edges() {
     if (this.pos.x > width + this.r) {
       this.pos.x = -this.r;
@@ -183,11 +217,11 @@ class Vehicle {
   }
 }
 
-// draw an arrow for a vector at a given base position
+// dessine une flèche pour un vecteur à une position donnée
 function drawArrow(base, vec, myColor) {
   push();
   stroke(myColor);
-  strokeWeight(3);
+  strokeWeight(2);
   fill(myColor);
   translate(base.x, base.y);
   line(0, 0, vec.x, vec.y);
