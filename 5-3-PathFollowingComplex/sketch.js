@@ -25,10 +25,14 @@ let circuitWidth = 20;
 let snakeSpacing = 20;
 let snakeSize = 22;
 let entitySpacing = 24;
+// complexité du circuit (0 = ovale) et graine du circuit affiché
+let circuitComplexity = 3;
+let circuitSeed = 0;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   // la fonction suivante créer un chemin composé de plusieurs points
+  readCircuitComplexity();
   newPath();
 
   // On crée n véhicules placés aléatoirement sur le canvas
@@ -39,6 +43,7 @@ function setup() {
   }
   newSnake(path.points[0].x, path.points[0].y);
   bindSnakeControls();
+  bindCircuitControls();
 }
 
 function draw() {
@@ -152,41 +157,54 @@ function bindSnakeControls() {
   synchronize();
 }
 
+// Nouveau circuit au hasard, de la complexité choisie
 function newPath() {
-  // Simple suite de points partant de 30, 30 et allant vers 30, height - 30 etc.
-  path = new Path();
-  
-  /*
-  let offset = 100;
-  path.addPoint(offset, offset);
-  path.addPoint(300, 180);
-  path.addPoint(width - offset, offset);
-  path.addPoint(width - offset, height - offset);
-  path.addPoint(width / 2, height - offset * 3);
-  path.addPoint(200,550);
-  path.addPoint(offset, height - offset);
-*/
-  // genere un circuit qui ressemble à une piste de course
-  // de voiture, sans angles trop durs
-  // Je voudrais une trentaine de segments
-  // Pas dangles trop aigus
-  // et un peu d'aléatoire pour ne pas générer toujours le même circuit
-  
-  let offset = 100;
-  let nbSegments = 30;
-  let angleStep = (TWO_PI / nbSegments);
-  let radiusMin = min(width, height) / 3;
-  let radiusMax = min(width, height) / 2.5;
+  circuitSeed = Math.floor(random(1000000));
+  buildPath();
+}
 
-  for (let i = 0; i < nbSegments; i++) {
-    let angle = i * angleStep;
-    // un peu d'aléatoire sur le rayon
-    let radius = random(radiusMin, radiusMax);
-    let x = width / 2 + cos(angle) * radius;
-    let y = height / 2 + sin(angle) * radius;
-    path.addPoint(x, y);
+// (Re)construit le circuit de la graine courante.
+// Quand on bouge le curseur, on garde la graine ; le bouton en tire une nouvelle.
+function buildPath() {
+  const generator = new CircuitGenerator(circuitSeed);
+  // place pour deux demi-routes et un intervalle entre deux portions du circuit
+  const clearance = min(circuitWidth, 35) * 2 + 20;
+  const points = generator.generer(circuitComplexity, circuitZone(), clearance);
+
+  path = new Path();
+  path.radius = circuitWidth;
+  for (const p of points) path.addPoint(p.x, p.y);
+}
+
+// Zone du canvas réservée au circuit : à gauche du panneau s'il est ouvert et qu'il reste de la place
+function circuitZone() {
+  const margin = 70;
+  let right = width;
+  const panel = document.getElementById('controls');
+  if (panel && !panel.classList.contains('controls--collapsed')) {
+    const left = panel.getBoundingClientRect().left;
+    if (left > 600) right = left;
   }
-  
+  return { x: margin, y: margin, l: max(200, right - 2 * margin), h: max(200, height - 2 * margin) };
+}
+
+function readCircuitComplexity() {
+  const slider = document.getElementById('circuit-complexity');
+  if (!slider) return;
+  circuitComplexity = Number(slider.value);
+  document.getElementById('circuit-complexity-value').value = circuitComplexity === 0 ? 'ovale' : `${circuitComplexity}`;
+}
+
+function bindCircuitControls() {
+  const slider = document.getElementById('circuit-complexity');
+  if (slider) {
+    slider.addEventListener('input', () => {
+      readCircuitComplexity();
+      buildPath();
+    });
+  }
+  const newCircuitBtn = document.getElementById('new-circuit-btn');
+  if (newCircuitBtn) newCircuitBtn.addEventListener('click', newPath);
 }
 
 function newVehicle(x, y) {

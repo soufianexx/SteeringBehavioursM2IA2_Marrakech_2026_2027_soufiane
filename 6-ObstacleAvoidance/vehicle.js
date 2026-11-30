@@ -17,6 +17,12 @@ function findProjection(pos, a, b) {
 class Vehicle {
   static debug = false;
 
+  // longueurs des rayons : frames d'anticipation, et part conservée à l'arrière
+  static FRAMES_ANTICIPATION = 30;
+  static RACCOURCISSEMENT_ARRIERE = 0.5;
+  // rayon de l'hexagone de la zone critique, en multiples de r
+  static RAYON_HEXAGONE = 1.2;
+
   constructor(x, y) {
     // position du véhicule
     this.pos = createVector(x, y);
@@ -39,244 +45,267 @@ class Vehicle {
     // Pour évitement d'obstacle
     this.largeurZoneEvitementDevantVaisseau = this.r / 2;
 
+    // coefficient (0 à 1) sur les dimensions latérales de la zone critique
+    this.largeurZone = 1;
+    // angles des rayons par rapport au cap, en radians
+    this.angles = Vehicle.calculerAngles(1, 180);
+    // false : séparation entre vaisseaux ; true : les autres vaisseaux sont des obstacles
+    this.vaisseauxSontObstacles = false;
+    this.poidsSeparation = 1;
+
+    // cap (norme 1) : direction de la vitesse, ou la dernière connue à l'arrêt
+    this.direction = createVector(1, 0);
+    // obstacles à portée, recalculés à chaque frame (tableau réutilisé)
+    this.obstaclesAPortee = [];
+
     // chemin derrière vaisseaux
     this.path = [];
     this.pathMaxLength = 30;
-
-   
   }
 
-  // on fait une méthode applyBehaviors qui applique les comportements
-  // seek et avoid
-  applyBehaviors(target, obstacles) {
+  // rayon de ce véhicule quand un autre le considère comme un obstacle
+  get rayonObstacle() { return this.r_pourDessin; }
 
+  // on fait une méthode applyBehaviors qui applique les comportements
+  applyBehaviors(target, obstacles, vehicules) {
     let seekForce = this.arrive(target);
-    let avoidForce = this.avoid(obstacles);
-    let separateForce = this.separate(vehicules);
     let boudariesForce = this.boundaries(0, 0, width, height, 25);
+    let avoidForce;
+
+    if (this.vaisseauxSontObstacles) {
+      // mode 2 : pas de séparation, les autres vaisseaux sont des obstacles
+      avoidForce = this.avoid(obstacles, vehicules);
+    } else {
+      // mode 1 : séparation entre les vaisseaux
+      avoidForce = this.avoid(obstacles);
+      let separateForce = this.separate(vehicules);
+      separateForce.mult(this.poidsSeparation);
+      this.applyForce(separateForce);
+    }
 
     seekForce.mult(0.2);
     avoidForce.mult(3);
-    separateForce.mult(0.2);
     boudariesForce.mult(3);
 
     this.applyForce(seekForce);
     this.applyForce(avoidForce);
-    this.applyForce(separateForce);
     this.applyForce(boudariesForce);
   }
 
-  avoid(obstacles) {
-    // TODO
+  // --------------------------------------------
+  // EVITEMENT D'OBSTACLES
+  // --------------------------------------------
 
+  // Angles (en radians) de n rayons répartis sur une amplitude en degrés.
+  // n est impair : le rayon du milieu est toujours droit devant.
+  static calculerAngles(n, amplitude) {
+    const nombre = Math.max(1, Math.floor(n / 2) * 2 + 1);
+    const milieu = (nombre - 1) / 2;
+    const a = amplitude * Math.PI / 180;
+    // sur 360°, le premier et le dernier rayon seraient confondus
+    let pas = 0;
+    if (nombre > 1) pas = amplitude >= 360 ? a / nombre : a / (nombre - 1);
 
-    // il regarde par exemple 20 frames devant lui
-    let ahead = this.vel.copy()
-    ahead.mult(30);
-    if (Vehicle.debug)
-      // on le dessine avec ma méthode this.drawVector(pos vecteur, color)
-      this.drawVector(this.pos, ahead, "yellow");
-
-    // on calcule la distance entre le point au bout du vecteur ahead
-    // et le centre de l'obstacle le plus proche
-    let pointAuBoutDeAhead = p5.Vector.add(this.pos, ahead);
-
-    if (Vehicle.debug) {
-      // on dessine le point pour vérifier
-      push()
-      fill("red");
-      circle(pointAuBoutDeAhead.x, pointAuBoutDeAhead.y, 10);
-      pop();
-    }
-    // 1 - on duplique le vecteur vitesse
-    // calcul d'un vecteur ahead devant le véhicule
-    // ahead2 est deux fois plus petit
-    let ahead2 = this.vel.copy()
-    ahead2.mult(15);
-    if (Vehicle.debug) {
-      // on le dessine avec ma méthode this.drawVector(pos vecteur, color)
-      this.drawVector(this.pos, ahead2, "purple");
-    }
-    // on calcule la distance entre le point au bout du vecteur ahead
-    // et le centre de l'obstacle le plus proche
-    let pointAuBoutDeAhead2 = p5.Vector.add(this.pos, ahead2);
-    if (Vehicle.debug) {
-      // on dessine le point pour vérifier
-      push()
-      fill("lightblue");
-      circle(pointAuBoutDeAhead2.x, pointAuBoutDeAhead2.y, 10);
-      pop();
-
-      // on dessine la zone d'évitement
-      push()
-      stroke(255, 50)
-      strokeWeight(this.largeurZoneEvitementDevantVaisseau * 2)
-      line(this.pos.x, this.pos.y, pointAuBoutDeAhead.x, pointAuBoutDeAhead.y)
-      pop()
-    }
-    // On cherche l'obstacle le plus proche
-    let obstacleLePlusProche = this.getObstacleLePlusProche(obstacles);
-
-    // on regarde aussi le vehicule le plus proche
-    let vehiculeLePlusProche = this.getVehiculeLePlusProche(vehicules)
-    let distance4 = 1000000;
-
-    
-    //if (vehiculeLePlusProche !== undefined) {
-      // on calcule la distance4 entre le vaisseau et
-      // ce vehicule
-      //distance4 = this.pos.dist(vehiculeLePlusProche.pos);
-    //}
-
-    let distance = obstacleLePlusProche.pos.dist(pointAuBoutDeAhead);
-    let distance2 = obstacleLePlusProche.pos.dist(pointAuBoutDeAhead2);
-    let distance3 = obstacleLePlusProche.pos.dist(this.pos);
-
-    let pointLePlusProche = pointAuBoutDeAhead;
-
-    if (distance2 < distance) {
-      distance = distance2;
-      pointLePlusProche = pointAuBoutDeAhead2
-    }
-
-    if (distance3 < distance) {
-      distance = distance3;
-      pointLePlusProche = this.pos;
-    }
-    if (distance4 < distance) {
-      // on a bien un vaisseau qui est plus près que l'obstacle le plus proche
-      if (distance4 < 2 * this.r) {
-        // il y a collision, on calcule la force
-        let force = p5.Vector.sub(this.pos, vehiculeLePlusProche.pos);
-
-        if (Vehicle.debug)
-          this.drawVector(vehiculeLePlusProche.pos, force, "yellow");
-
-        force.setMag(this.maxForce);
-        return force;
-
-      }
-    } else {
-      if (distance < obstacleLePlusProche.r + this.largeurZoneEvitementDevantVaisseau) {
-        // on calcule le vecteur qui part du centre du cercle et qui va
-        // jusqu'au point au bout de ahead
-        let force = p5.Vector.sub(pointLePlusProche, obstacleLePlusProche.pos);
-
-        if (Vehicle.debug)
-          this.drawVector(obstacleLePlusProche.pos, force, "yellow");
-
-        force.setMag(this.maxForce/2);
-        return force;
-      }
-    }
-    return createVector(0, 0);
+    const angles = [];
+    for (let i = 0; i < nombre; i++) angles.push((i - milieu) * pas);
+    return angles;
   }
 
-  avoidCorrige(obstacles) {
-    // calcul d'un vecteur ahead devant le véhicule
-    // il regarde par exemple 50 frames devant lui
-    let ahead = this.vel.copy();
-    ahead.mult(30);
-    //on calcue ahead2 deux fois plus petit
-    let ahead2 = ahead.copy();
-    ahead2.mult(0.5);
+  longueurRayonCentral() {
+    return Math.max(this.vel.mag() * Vehicle.FRAMES_ANTICIPATION, 2 * this.r_pourDessin);
+  }
 
-    // on le dessine avec ma méthode this.drawVector(pos vecteur, color)
-    this.drawVector(this.pos, ahead, "yellow");
+  // les rayons sont plus courts sur les côtés et derrière
+  longueurRayon(angle, longueurCentrale) {
+    const ecart = Math.abs(angle) / Math.PI;
+    return longueurCentrale * (1 - Vehicle.RACCOURCISSEMENT_ARRIERE * ecart);
+  }
 
-    // Calcul des coordonnées du point au bout de ahead
-    let pointAuBoutDeAhead = this.pos.copy().add(ahead);
-    let pointAuBoutDeAhead2 = this.pos.copy().add(ahead2);
+  // Un point est-il dans la zone critique : hexagone autour du vaisseau, ou rectangle devant ?
+  // x, y : repère local du vaisseau (x selon le cap, y sur le côté)
+  estDansZoneCritique(x, y, longueurCentrale) {
+    const lateral = Math.abs(y);
+    const demiLargeur = this.largeurZoneEvitementDevantVaisseau * this.largeurZone;
+    if (x >= 0 && x <= longueurCentrale && lateral <= demiLargeur) return true;
 
-    // Detection de l'obstacle le plus proche
-    let obstacleLePlusProche = this.getObstacleLePlusProche(obstacles);
+    // hexagone avec un sommet devant, aplati latéralement par largeurZone
+    const R = this.r * Vehicle.RAYON_HEXAGONE;
+    const v = lateral / this.largeurZone;
+    return v <= R * Math.sqrt(3) / 2 && Math.abs(x) + v / Math.sqrt(3) <= R;
+  }
 
-    // Si pas d'obstacle, on renvoie un vecteur nul
-    if (obstacleLePlusProche == undefined) {
-      return createVector(0, 0);
-    }
+  // Contour de la zone critique, en repère local, avec les mêmes dimensions
+  contourZoneCritique(longueurCentrale) {
+    const R = this.r * Vehicle.RAYON_HEXAGONE;
+    const w = this.largeurZoneEvitementDevantVaisseau;
+    const f = this.largeurZone;
+    const h = R * Math.sqrt(3) / 2;
+    const L = longueurCentrale;
+    // abscisse où le bord du rectangle rencontre l'hexagone
+    const xCoupe = R - w / Math.sqrt(3);
 
-    // On calcule la distance entre le cercle et le bout du vecteur ahead
-    let distance1 = pointAuBoutDeAhead.dist(obstacleLePlusProche.pos);
-    let distance2 = pointAuBoutDeAhead2.dist(obstacleLePlusProche.pos);
-    let distance = min(distance1, distance2);
-
-
-    // On dessine le point au bout du vecteur ahead pour debugger
-    fill("red");
-    circle(pointAuBoutDeAhead.x, pointAuBoutDeAhead.y, 10);
-    fill("blue");
-    circle(pointAuBoutDeAhead2.x, pointAuBoutDeAhead2.y, 10);
-
-    // On dessine la zone d'évitement
-    // Pour cela on trace une ligne large qui va de la position du vaisseau
-    // jusqu'au point au bout de ahead
-    stroke(100, 100);
-    strokeWeight(this.largeurZoneEvitementDevantVaisseau);
-    line(this.pos.x, this.pos.y, pointAuBoutDeAhead.x, pointAuBoutDeAhead.y);
-
-    // si la distance est < rayon de l'obstacle
-    // il y a collision possible et on dessine l'obstacle en rouge
-
-    if (distance < obstacleLePlusProche.r + this.largeurZoneEvitementDevantVaisseau + this.r) {
-      // collision possible 
-
-      // calcul de la force d'évitement. C'est un vecteur qui va
-      // du centre de l'obstacle vers le point au bout du vecteur ahead
-      let force;
-      if (distance1 < distance2) {
-        force = p5.Vector.sub(pointAuBoutDeAhead, obstacleLePlusProche.pos);
-      }
-      else {
-        force = p5.Vector.sub(pointAuBoutDeAhead2, obstacleLePlusProche.pos);
-      }
-      // on le dessine en jaune pour vérifier qu'il est ok (dans le bon sens etc)
-      this.drawVector(obstacleLePlusProche.pos, force, "yellow");
-
-      // Dessous c'est l'ETAPE 2 : le pilotage (comment on se dirige vers la cible)
-      // on limite ce vecteur à la longueur maxSpeed
-      // force est la vitesse désirée
-      force.setMag(this.maxSpeed);
-      // on calcule la force à appliquer pour atteindre la cible avec la formule
-      // que vous commencez à connaitre : force = vitesse désirée - vitesse courante
-      force.sub(this.vel);
-      // on limite cette force à la longueur maxForce
-      force.limit(this.maxForce);
-      return force;
+    let avant;
+    if (L >= R) {
+      avant = [[xCoupe, -w], [L, -w], [L, w], [xCoupe, w]];
+    } else if (L > xCoupe) {
+      // la pointe de l'hexagone dépasse du rectangle
+      const yPointe = (R - L) * Math.sqrt(3);
+      avant = [[xCoupe, -w], [L, -w], [L, -yPointe], [R, 0], [L, yPointe], [L, w], [xCoupe, w]];
     } else {
-      // pas de collision possible
-      return createVector(0, 0);
+      avant = [[R, 0]];
+    }
+    const contour = [...avant, [R / 2, h], [-R / 2, h], [-R, 0], [-R / 2, -h], [R / 2, -h]];
+    return contour.map(([x, y]) => [x, y * f]);
+  }
+
+  // Garde dans this.obstaclesAPortee les obstacles à portée du plus long rayon
+  filtrerObstacles(liste, portee) {
+    for (const o of liste) {
+      if (o === this) continue;
+      const dx = o.pos.x - this.pos.x;
+      const dy = o.pos.y - this.pos.y;
+      const max = portee + o.rayonObstacle;
+      if (dx * dx + dy * dy < max * max) this.obstaclesAPortee.push(o);
     }
   }
 
-  // Exerce une force renvoyant vers le centre du canvas si le véhicule s'approche
-  // des bords du canvas
-  boundariesOld() {
-    const d = 25;
+  // Cherche le risque réel le plus proche parmi tous les points et tous les obstacles à portée.
+  // Renvoie { obstacle, x, y, distance } (distance à la surface), ou null.
+  chercherRisque(longueurCentrale) {
+    const marge = this.largeurZoneEvitementDevantVaisseau;
+    const cx = this.direction.x;
+    const cy = this.direction.y;
+    let obstacle = null;
+    let distance = Infinity;
+    let risqueX = 0;
+    let risqueY = 0;
 
-    let desired = null;
+    // point en repère local ; pas de vecteur créé ici, c'est la boucle critique
+    const tester = (lx, ly) => {
+      const px = this.pos.x + lx * cx - ly * cy;
+      const py = this.pos.y + lx * cy + ly * cx;
+      for (const o of this.obstaclesAPortee) {
+        const dx = px - o.pos.x;
+        const dy = py - o.pos.y;
+        const seuil = o.rayonObstacle + Math.min(marge, distance);
+        // seuil négatif : on est déjà plus profondément dans un autre obstacle
+        if (seuil <= 0 || dx * dx + dy * dy >= seuil * seuil) continue;
+        distance = Math.sqrt(dx * dx + dy * dy) - o.rayonObstacle;
+        obstacle = o;
+        risqueX = px;
+        risqueY = py;
+      }
+    };
 
-    // si le véhicule est trop à gauche ou trop à droite
-    if (this.pos.x < d) {
-      desired = createVector(this.maxSpeed, this.vel.y);
-    } else if (this.pos.x > width - d) {
-      desired = createVector(-this.maxSpeed, this.vel.y);
+    // pos est commun à tous les rayons
+    tester(0, 0);
+    for (const angle of this.angles) {
+      const longueur = this.longueurRayon(angle, longueurCentrale);
+      const c = Math.cos(angle);
+      const s = Math.sin(angle);
+      for (let k = 1; k >= 0.5; k -= 0.5) {
+        const lx = c * longueur * k;
+        const ly = s * longueur * k;
+        // un point latéral ne compte que s'il est dans la zone critique
+        if (angle !== 0 && !this.estDansZoneCritique(lx, ly, longueurCentrale)) continue;
+        tester(lx, ly);
+      }
     }
+    return obstacle === null ? null : { obstacle, x: risqueX, y: risqueY, distance };
+  }
 
-    if (this.pos.y < d) {
-      desired = createVector(this.vel.x, this.maxSpeed);
-    } else if (this.pos.y > height - d) {
-      desired = createVector(this.vel.x, -this.maxSpeed);
-    }
+  // Force d'évitement. obstacles : obstacles fixes ;
+  // vaisseaux (facultatif) : autres vaisseaux, traités exactement comme des obstacles
+  avoid(obstacles, vaisseaux = null) {
+    const L = this.longueurRayonCentral();
+    const portee = L + this.largeurZoneEvitementDevantVaisseau;
+    this.obstaclesAPortee.length = 0;
+    this.filtrerObstacles(obstacles, portee);
+    if (vaisseaux !== null) this.filtrerObstacles(vaisseaux, portee);
 
-    if (desired !== null) {
-      desired.normalize();
-      desired.mult(this.maxSpeed);
-      const steer = p5.Vector.sub(desired, this.vel);
-      steer.limit(this.maxForce);
-      return steer;
+    const risque = this.chercherRisque(L);
+    const force = risque === null ? createVector(0, 0) : this.forceEvitement(risque);
+    if (Vehicle.debug) this.dessinerEvitement(L, risque, force);
+    return force;
+  }
+
+  // Du centre de l'obstacle vers le point à risque
+  forceEvitement(risque) {
+    const force = createVector(risque.x - risque.obstacle.pos.x, risque.y - risque.obstacle.pos.y);
+
+    if (force.magSq() < 1e-6) {
+      // point exactement au centre : au hasard pour deux vaisseaux superposés,
+      // sur le côté pour un obstacle fixe
+      if (risque.obstacle.estFixe) force.set(-this.direction.y, this.direction.x);
+      else force.set(p5.Vector.random2D());
+    } else if (!risque.obstacle.estFixe) {
+      // vaisseaux face à face : chacun s'écarte sur sa droite
+      force.normalize();
+      const alignement = force.x * this.direction.y - force.y * this.direction.x;
+      if (Math.abs(alignement) < 0.2) {
+        force.add(-this.direction.y * 0.5, this.direction.x * 0.5);
+      }
     }
-    return createVector(0, 0);
+    return force.setMag(this.maxForce / 2);
+  }
+
+  // les obstacles fixes redéfinissent cette propriété
+  get estFixe() { return false; }
+
+  // Visualisation de l'évitement (mode debug)
+  dessinerEvitement(longueurCentrale, risque, force) {
+    push();
+    translate(this.pos.x, this.pos.y);
+    rotate(this.direction.heading());
+
+    // zone critique
+    strokeWeight(1);
+    if (risque !== null) {
+      stroke(255, 60, 60);
+      fill(255, 60, 60, 60);
+    } else {
+      stroke(255, 160);
+      fill(255, 35);
+    }
+    beginShape();
+    for (const [x, y] of this.contourZoneCritique(longueurCentrale)) vertex(x, y);
+    endShape(CLOSE);
+
+    // rayons et points
+    for (const angle of this.angles) {
+      const longueur = this.longueurRayon(angle, longueurCentrale);
+      const x = Math.cos(angle) * longueur;
+      const y = Math.sin(angle) * longueur;
+      strokeWeight(angle === 0 ? 2 : 1);
+      stroke(angle === 0 ? "yellow" : color(200, 150));
+      line(0, 0, x, y);
+      this.dessinerPoint(x, y, "red", angle, longueurCentrale);
+      this.dessinerPoint(x / 2, y / 2, "lightblue", angle, longueurCentrale);
+    }
+    pop();
+
+    if (risque === null) return;
+    // plus petite distance retenue : du point à la surface de l'obstacle
+    const o = risque.obstacle;
+    const versPoint = createVector(risque.x - o.pos.x, risque.y - o.pos.y).setMag(o.rayonObstacle);
+    push();
+    stroke("yellow");
+    strokeWeight(4);
+    line(o.pos.x + versPoint.x, o.pos.y + versPoint.y, risque.x, risque.y);
+    noFill();
+    circle(risque.x, risque.y, 14);
+    pop();
+    // force d'évitement, agrandie pour être visible
+    this.drawVector(this.pos, p5.Vector.mult(force, 60 / this.maxForce), "yellow");
+  }
+
+  // plein si le point compte, vide s'il est ignoré
+  dessinerPoint(x, y, couleur, angle, longueurCentrale) {
+    stroke(couleur);
+    strokeWeight(1);
+    if (angle === 0 || this.estDansZoneCritique(x, y, longueurCentrale)) fill(couleur);
+    else noFill();
+    circle(x, y, 8);
   }
 
   // Permet de rester dans les limites d'une zone rectangulaire.
@@ -308,17 +337,19 @@ class Vehicle {
       vitesseDesiree = createVector(-this.maxSpeed, this.vel.y);
     }
 
+    // dans un coin, on garde aussi la correction horizontale
+    const vx = vitesseDesiree === null ? this.vel.x : vitesseDesiree.x;
     if (this.pos.y < yBordHaut) {
-      vitesseDesiree = createVector(this.vel.x, this.maxSpeed);
+      vitesseDesiree = createVector(vx, this.maxSpeed);
     } else if (this.pos.y > yBordBas) {
-      vitesseDesiree = createVector(this.vel.x, -this.maxSpeed);
+      vitesseDesiree = createVector(vx, -this.maxSpeed);
     }
 
     if (vitesseDesiree !== null) {
       vitesseDesiree.setMag(this.maxSpeed);
       const force = p5.Vector.sub(vitesseDesiree, this.vel);
-      vitesseDesiree.limit(this.maxForce);
-      return vitesseDesiree;
+      force.limit(this.maxForce);
+      return force;
     }
 
     if (Vehicle.debug) {
@@ -338,42 +369,6 @@ class Vehicle {
 
     // si on est pas près du bord (vitesse désirée nulle), on renvoie un vecteur nul
     return createVector(0, 0);
-  }
-
-
-  getObstacleLePlusProche(obstacles) {
-    let plusPetiteDistance = 100000000;
-    let obstacleLePlusProche = undefined;
-
-    obstacles.forEach(o => {
-      // Je calcule la distance entre le vaisseau et l'obstacle
-      const distance = this.pos.dist(o.pos);
-
-      if (distance < plusPetiteDistance) {
-        plusPetiteDistance = distance;
-        obstacleLePlusProche = o;
-      }
-    });
-
-    return obstacleLePlusProche;
-  }
-
-  getVehiculeLePlusProche(vehicules) {
-    let plusPetiteDistance = Infinity;
-    let vehiculeLePlusProche = undefined;
-
-    vehicules.forEach(v => {
-      if (v != this) {
-        // Je calcule la distance entre le vaisseau et le vehicule
-        const distance = this.pos.dist(v.pos);
-        if (distance < plusPetiteDistance) {
-          plusPetiteDistance = distance;
-          vehiculeLePlusProche = v;
-        }
-      }
-    });
-
-    return vehiculeLePlusProche;
   }
 
 
@@ -425,8 +420,12 @@ class Vehicle {
     let prediction = vehicle.vel.copy();
     prediction.mult(10);
     target.add(prediction);
-    fill(0, 255, 0);
-    circle(target.x, target.y, 16);
+    if (Vehicle.debug) {
+      push();
+      fill(0, 255, 0);
+      circle(target.x, target.y, 16);
+      pop();
+    }
     return this.seek(target);
   }
 
@@ -465,9 +464,9 @@ class Vehicle {
     if (steer.mag() > 0) {
       // On implemente : Steering = Desired - Velocity
       steer.normalize();
-      steer.mult(this.maxspeed);
-      steer.sub(this.velocity);
-      steer.limit(this.maxforce);
+      steer.mult(this.maxSpeed);
+      steer.sub(this.vel);
+      steer.limit(this.maxForce);
     }
     return steer;
   }
@@ -490,6 +489,9 @@ class Vehicle {
 
     // on remet l'accélération à zéro
     this.acc.set(0, 0);
+
+    // mise à jour du cap ; à l'arrêt, on garde le dernier connu
+    if (this.vel.magSq() > 0.01) this.direction.set(this.vel).normalize();
 
     // mise à jour du path (la trainée derrière)
     this.ajoutePosAuPath();
@@ -530,20 +532,13 @@ class Vehicle {
     push();
     // on déplace le repère de référence.
     translate(this.pos.x, this.pos.y);
-    // et on le tourne. heading() renvoie l'angle du vecteur vitesse (c'est l'angle du véhicule)
-    rotate(this.vel.heading());
+    // et on le tourne selon le cap du véhicule
+    rotate(this.direction.heading());
 
     // Dessin d'un véhicule sous la forme d'un triangle. Comme s'il était droit, avec le 0, 0 en haut à gauche
     triangle(-this.r_pourDessin, -this.r_pourDessin / 2, -this.r_pourDessin, this.r_pourDessin / 2, this.r_pourDessin, 0);
     // Que fait cette ligne ?
     //this.edges();
-
-    // cercle pour le debug
-    if (Vehicle.debug) {
-      stroke(255);
-      noFill();
-      circle(0, 0, this.r);
-    }
 
     // draw velocity vector
     pop();
@@ -553,7 +548,7 @@ class Vehicle {
     if (Vehicle.debug) {
       stroke(255);
       noFill();
-      circle(this.pos.x, this.pos.y, this.r);
+      circle(this.pos.x, this.pos.y, this.r * 2);
     }
   }
 
@@ -601,25 +596,5 @@ class Vehicle {
     } else if (this.pos.y < -this.r) {
       this.pos.y = height + this.r;
     }
-  }
-}
-
-class Target extends Vehicle {
-  constructor(x, y) {
-    super(x, y);
-    this.vel = p5.Vector.random2D();
-    this.vel.mult(5);
-  }
-
-  show() {
-    push();
-    stroke(255);
-    strokeWeight(2);
-    fill("#F063A4");
-    push();
-    translate(this.pos.x, this.pos.y);
-    circle(0, 0, this.r * 2);
-    pop();
-    pop();
   }
 }

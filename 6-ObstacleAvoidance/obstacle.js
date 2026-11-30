@@ -1,9 +1,15 @@
-class Obstacle {
+// Obstacle circulaire : un véhicule immobile
+class Obstacle extends Vehicle {
   constructor(x, y, r, couleur) {
-    this.pos = createVector(x, y);
+    super(x, y);
     this.r = r;
     this.color = couleur;
+    this.maxSpeed = 0;
+    this.maxForce = 0;
   }
+
+  get rayonObstacle() { return this.r; }
+  get estFixe() { return true; }
 
   show() {
     push();

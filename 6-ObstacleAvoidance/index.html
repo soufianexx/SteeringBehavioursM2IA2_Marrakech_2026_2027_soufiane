@@ -1,20 +1,65 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Sketch</title>
+    <title>6 Obstacle Avoidance</title>
 
     <link rel="stylesheet" type="text/css" href="style.css">
 
     <script src="libraries/p5.min.js"></script>
-    <script src="libraries/p5.sound.min.js"></script>
-    <script src="obstacle.js"></script>
     <script src="vehicle.js"></script>
+    <script src="obstacle.js"></script>
+    <script src="target.js"></script>
     <script src="sketch.js"></script>
   </head>
   <body>
-    <!-- Pas besoin de déclarer un canvas pour dessiner en P5.js -->
+    <aside id="controls" class="controls">
+      <div class="controls__header">
+        <h1>Évitement d'obstacles</h1>
+        <button id="controls-toggle" type="button" class="controls__toggle" aria-expanded="true">Masquer</button>
+      </div>
+      <div class="controls__content">
+        <button id="mode-btn" type="button" class="controls__btn"></button>
+
+        <div class="controls__row">
+          <label for="separation">Poids de la séparation</label>
+          <input id="separation" type="range" min="0" max="5" step="0.1" value="1">
+          <output id="separation-value" for="separation"></output>
+        </div>
+
+        <div class="controls__row">
+          <label for="rayons">Nombre de rayons</label>
+          <input id="rayons" type="range" min="1" max="21" step="2" value="1">
+          <output id="rayons-value" for="rayons"></output>
+        </div>
+
+        <div class="controls__row">
+          <label for="amplitude">Amplitude de la vue</label>
+          <input id="amplitude" type="range" min="30" max="360" step="10" value="180">
+          <output id="amplitude-value" for="amplitude"></output>
+        </div>
+
+        <div class="controls__row">
+          <label for="largeur-zone">Largeur de la zone</label>
+          <input id="largeur-zone" type="range" min="20" max="100" step="5" value="100">
+          <output id="largeur-zone-value" for="largeur-zone"></output>
+        </div>
+
+        <div class="controls__row">
+          <label for="force-max">Force max</label>
+          <input id="force-max" type="range" min="0.05" max="1" step="0.05" value="0.2">
+          <output id="force-max-value" for="force-max"></output>
+        </div>
+
+        <label class="controls__checkbox">
+          <input id="debug-toggle" type="checkbox">
+          <span>Mode debug (touche d)</span>
+        </label>
+
+        <p class="controls__hint">v : un vaisseau · f : dix vaisseaux · clic : un obstacle</p>
+      </div>
+    </aside>
   </body>
 </html>

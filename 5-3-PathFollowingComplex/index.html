@@ -11,6 +11,7 @@
     <script src="libraries/p5.min.js"></script>
     <script src="libraries/p5.sound.min.js"></script>
     <script src="path.js"></script>
+    <script src="circuitGenerator.js"></script>
     <script src="vehicle.js"></script>
     <script src="snakeSegment.js"></script>
     <script src="snake.js"></script>
@@ -28,6 +29,14 @@
           <button id="add-snake-btn" type="button" class="controls__btn">+ Créer un serpent (T)</button>
           <output id="snake-count" class="controls__badge" aria-live="polite">1 serpent</output>
         </div>
+
+        <div class="controls__row">
+          <label for="circuit-complexity">Complexité du circuit</label>
+          <input id="circuit-complexity" type="range" min="0" max="10" step="1" value="3">
+          <output id="circuit-complexity-value" for="circuit-complexity">3</output>
+        </div>
+
+        <button id="new-circuit-btn" type="button" class="controls__btn">Nouveau circuit</button>
 
         <div class="controls__row">
           <label for="circuit-width">Largeur du circuit</label>

@@ -38,7 +38,7 @@ function load() {
     color: (...args) => args, width: 1200, height: 800, mouseX: 500, mouseY: 300,
     document: { getElementById: id => elements.get(id), activeElement: { matches: () => false } }
   });
-  for (const file of ['vehicle.js', 'path.js', 'snakeSegment.js', 'snake.js', 'snakePathFollowing.js', 'sketch.js']) {
+  for (const file of ['vehicle.js', 'path.js', 'circuitGenerator.js', 'snakeSegment.js', 'snake.js', 'snakePathFollowing.js', 'sketch.js']) {
     vm.runInContext(readFileSync(new URL(`../${file}`, import.meta.url), 'utf8'), scope);
   }
   return { scope, elements, ...vm.runInContext('({Vehicle, Snake, SnakeSegment, SnakePathFollowing, Path})', scope) };
