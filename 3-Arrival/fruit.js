@@ -1,7 +1,8 @@
 /*
   Fruit à manger. Trois types : commun, rare et doré.
+  Immobile, sauf quand l'aimant du joueur l'attire (seek).
 */
-class Fruit {
+class Fruit extends Vehicle {
   static TYPES = {
     commun: { points: 10, anneaux: 1, r: 11, couleur: "#ff4d6d", duree: Infinity, chance: 0.7 },
     rare: { points: 25, anneaux: 2, r: 13, couleur: "#b388ff", duree: Infinity, chance: 0.22 },
@@ -18,18 +19,30 @@ class Fruit {
     return "commun";
   }
 
-  constructor(x, y, nom = Fruit.typeAuHasard()) {
-    this.pos = createVector(x, y);
+  // duree : durée de vie en secondes (par défaut celle du type)
+  constructor(x, y, nom = Fruit.typeAuHasard(), duree = null) {
+    super(x, y);
     this.nom = nom;
     this.type = Fruit.TYPES[nom];
     this.r = this.type.r;
+    this.duree = duree ?? this.type.duree;
     this.age = 0;
+    this.maxSpeed = 7;
+    this.maxForce = 0.6;
   }
 
-  get perime() { return this.age >= this.type.duree; }
+  get perime() { return this.age >= this.duree; }
+
+  // aimant : le fruit file vers la tête du joueur
+  attirer(cible) {
+    this.applyForce(this.seek(cible));
+  }
 
   update(dt) {
     this.age += dt;
+    super.update();
+    // sans aimant, il s'arrête vite
+    this.vel.mult(0.85);
   }
 
   show() {
@@ -51,11 +64,11 @@ class Fruit {
     else this.dessinerEtoile(taille);
 
     // temps restant du fruit doré
-    if (this.type.duree !== Infinity) {
+    if (this.duree !== Infinity) {
       noFill();
       stroke(255, 240, 160);
       strokeWeight(3);
-      const reste = 1 - this.age / this.type.duree;
+      const reste = 1 - this.age / this.duree;
       if (reste > 0.001) arc(0, 0, this.r * 3.2, this.r * 3.2, -HALF_PI, -HALF_PI + TWO_PI * reste);
     }
     pop();

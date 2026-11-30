@@ -1,9 +1,11 @@
 /*
   Obstacle circulaire, mortel pour le joueur. Rocher irrégulier dessiné dans son cercle.
+  C'est un Vehicle immobile (maxSpeed = 0) : il pourrait devenir mobile.
 */
-class Obstacle {
+class Obstacle extends Vehicle {
   constructor(x, y, r, couleur) {
-    this.pos = createVector(x, y);
+    super(x, y);
+    this.maxSpeed = 0;
     this.r = r;
     this.couleur = color(couleur);
     this.phase = random(TWO_PI);

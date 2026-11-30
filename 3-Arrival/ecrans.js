@@ -76,7 +76,7 @@ class Ecrans {
       b.style.background = `linear-gradient(160deg, ${n.fond[0]}, ${n.fond[1]})`;
       this.element("strong", "", numero + ". " + n.nom, b);
       this.element("span", "", n.description, b);
-      this.element("em", "", "Objectif : " + n.objectif + " fruits", b);
+      this.element("em", "", "Objectif : " + n.objectif + " repas", b);
       this.element("em", "", "Meilleur : " + this.jeu.meilleur(Number(numero)), b);
       boutons.push({ b, numero: Number(numero) });
     }
@@ -87,6 +87,13 @@ class Ecrans {
     const actions = this.element("div", "actions", "");
     this.bouton("Start", "principal", () => this.jeu.demarrer(this.jeu.choix), actions);
     this.boutonSon(actions);
+    const regles = this.element("ul", "regles", "");
+    [
+      "🍒 Fruits et 🐭 souris : des repas pour grandir (les souris fuient, coincez-les)",
+      "🟢 Serpent plus court que vous : dévorez-le  ·  🔴 plus long : fuyez-le",
+      "🟣 Le rival vous vole les repas  ·  Enchaînez les repas pour un combo (jusqu'à ×5)",
+      "Bonus : 🧲 aimant  ·  🛡️ bouclier  ·  ⏳ ralenti  ·  👻 fantôme"
+    ].forEach(t => this.element("li", "", t, regles));
     this.element("p", "aide",
       "Souris : diriger  ·  Espace : boost  ·  p ou Échap : pause  ·  m : son  ·  r : réglages  ·  d : debug");
   }
@@ -102,13 +109,16 @@ class Ecrans {
   resultat(titre, classe) {
     this.element("h2", classe, titre);
     this.element("p", "score", this.jeu.score + " points");
-    this.element("p", "", this.jeu.fruitsManges + " fruits, longueur " + this.jeu.joueurLongueur);
+    this.element("p", "", this.jeu.fruitsManges + " repas, " + this.jeu.serpentsManges
+      + " serpent" + (this.jeu.serpentsManges > 1 ? "s" : "") + " dévoré" + (this.jeu.serpentsManges > 1 ? "s" : "")
+      + ", longueur " + this.jeu.joueurLongueur);
     if (this.jeu.record) this.element("p", "record", "Nouveau record !");
     return this.element("div", "actions", "");
   }
 
   mort() {
     const actions = this.resultat("Perdu !", "perdu");
+    if (this.jeu.causeMort) this.carte.insertBefore(this.element("p", "cause", this.jeu.causeMort), actions);
     this.bouton("Rejouer", "principal", () => this.jeu.demarrer(this.jeu.niveau.numero), actions);
     this.bouton("Menu", "secondaire", () => this.jeu.allerAuMenu(), actions);
   }

@@ -73,7 +73,7 @@ canvas {
 }
 
 #ecran .carte {
-  max-width: 760px;
+  max-width: 920px;
   padding: 28px 36px;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 24px;
@@ -126,9 +126,24 @@ canvas {
   font-weight: bold;
 }
 
+#ecran .cause {
+  color: #ffb3b3;
+  font-size: 15px;
+}
+
 #ecran .record {
   color: #ffd23f;
   font-weight: bold;
+}
+
+#ecran .regles {
+  max-width: 620px;
+  margin: 0 auto 4px;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+  line-height: 1.7;
+  opacity: 0.9;
 }
 
 #ecran .aide {
@@ -160,8 +175,8 @@ canvas {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  width: 200px;
-  padding: 16px;
+  width: 170px;
+  padding: 14px;
   border: 3px solid rgba(255, 255, 255, 0.15);
   border-radius: 16px;
   text-align: left;

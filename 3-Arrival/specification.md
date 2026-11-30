@@ -1,8 +1,8 @@
 # Ondula : spécification
 
 ## But du jeu
-Le joueur guide un serpent avec la souris, mange des fruits pour grandir et marquer des points,
-et atteint l'objectif de fruits du niveau sans toucher d'ennemi ni d'obstacle.
+Le joueur guide un serpent avec la souris. Il prend des repas (fruits et souris) pour grandir et marquer des points,
+dévore les serpents plus courts que lui, fuit les plus longs, et atteint l'objectif de repas du niveau.
 
 ## Classes
 
@@ -12,10 +12,14 @@ et atteint l'objectif de fruits du niveau sans toucher d'ennemi ni d'obstacle.
 | `TeteSerpent` | `Vehicle` | Tête d'un serpent (yeux, langue) |
 | `Anneau` | `Vehicle` | Suit avec `arrive` un point derrière l'élément précédent |
 | `Snake` | `Vehicle` | Une tête et des anneaux ; `pos` et `vel` sont ceux de la tête |
-| `SnakeJoueur` | `Snake` | `arrive` sur la souris, réglable par curseurs |
-| `SnakeErrant` | `Snake` | `wander` |
-| `SnakeChasseur` | `Snake` | `pursue` sur la tête du joueur |
-| `Fruit`, `Obstacle` | - | Éléments du terrain |
+| `SnakeJoueur` | `Snake` | `arrive` sur la souris, réglable par curseurs ; `adherence` réduit sa force sur la glace |
+| `SnakeErrant` | `Snake` | `wander` ; `evade` du joueur s'il est plus court que lui et à moins de 220 px |
+| `SnakeChasseur` | `SnakeErrant` | `pursue` sur la tête du joueur ; `evade` partout dès qu'il est plus court |
+| `SnakeRival` | `SnakeErrant` | `arrive` vers le fruit le plus proche, `pursue` vers une souris ; mange et grandit (80 anneaux au plus) |
+| `Proie` | `Vehicle` | Souris : `wander`, `evade` de la tête de serpent la plus proche (170 px), `avoid`, `separate` |
+| `Bonus` | `Vehicle` | Flotte autour de son ancre (`wander` + `arrive`), disparaît après 9 s |
+| `Fruit` | `Vehicle` | Immobile ; `seek` vers la tête du joueur pendant l'aimant |
+| `Obstacle` | `Vehicle` | Rocher immobile (`maxSpeed = 0`) |
 | `Particules` | - | Effets visuels |
 | `Sons` | - | Sons et musique synthétisés |
 | `Niveau` | - | Définition, fond et ambiance d'un niveau |
@@ -28,33 +32,60 @@ et atteint l'objectif de fruits du niveau sans toucher d'ennemi ni d'obstacle.
 ## Commandes
 Souris : diriger. Espace : boost (vitesse x2 pendant 0,6 s, recharge 3 s). `p` ou Échap : pause. `m` : son. `r` : réglages. `d` : debug.
 
-## Fruits
+## Repas
+Un repas compte pour l'objectif du niveau.
 
-| Type | Points | Anneaux gagnés | Particularité |
+| Repas | Points | Anneaux gagnés | Particularité |
 |---|---|---|---|
-| Commun | 10 | 1 | - |
-| Rare | 25 | 2 | - |
-| Doré | 50 | 3 | Disparaît après 6 s |
+| Fruit commun | 10 | 1 | - |
+| Fruit rare | 25 | 2 | - |
+| Fruit doré | 50 | 3 | Disparaît après 6 s |
+| Souris | 40 | 2 | Fuit les têtes de serpent ; revient 4 s après avoir été mangée |
 
-Cinq fruits sont toujours présents.
+Cinq fruits sont toujours présents. **Combo** : un repas pris moins de 2 s après le précédent multiplie
+ses points par le nombre de repas enchaînés (×5 au plus).
+
+## Serpents ennemis : manger ou être mangé
+- Le joueur commence avec 30 anneaux. La longueur de chaque ennemi est écrite au-dessus de sa tête :
+  **verte** s'il est plus court que le joueur (comestible), **rouge** sinon.
+- La tête du joueur touche un serpent plus court : il est **dévoré**. Points : 5 par anneau (× combo), +3 anneaux,
+  et son corps laisse jusqu'à 8 fruits qui disparaissent après 7 s.
+- Un serpent dévoré revient 5 s plus tard, inoffensif pendant 2 s, avec `max(longueur du niveau, joueur + 5)` anneaux.
+  Le rival revient après 6 s à sa longueur de départ.
+
+## Bonus
+Un bonus apparaît toutes les 10 à 14 s (le premier après 6 à 9 s), un seul à la fois.
+
+| Bonus | Durée | Effet |
+|---|---|---|
+| 🧲 Aimant | 7 s | Les fruits à moins de 280 px filent vers la tête (`seek`) |
+| 🛡️ Bouclier | 12 s | Le prochain choc mortel est annulé, puis 1,5 s d'invulnérabilité (les rochers repoussent la tête) |
+| ⏳ Ralenti | 6 s | Vitesse des ennemis × 0,45 |
+| 👻 Fantôme | 6 s | La tête traverse les rochers ; 1 s de répit à la fin pour en sortir (absent s'il n'y a pas de rochers) |
 
 ## Niveaux
 
-| | 1 : Jardin | 2 : Marais | 3 : Volcan |
-|---|---|---|---|
-| Objectif | 10 fruits | 15 fruits | 20 fruits |
-| Ennemis | aucun | 1 errant (15 anneaux) | 2 chasseurs (12 anneaux), un 3e au 10e fruit |
-| Obstacles | aucun | 4 | 8 |
-| Vitesse max des ennemis (joueur : 6) | - | 3 | 4.4, puis 5.2 au 10e fruit |
+| | 1 : Jardin | 2 : Marais | 3 : Volcan | 4 : Glace |
+|---|---|---|---|---|
+| Objectif | 10 repas | 15 repas | 20 repas | 18 repas |
+| Ennemis | 1 rival (14 anneaux) | 1 errant (40) | 2 chasseurs (26), un 3e de 45 au 10e repas | 1 errant (36), 1 rival (22) |
+| Souris | 2 | 2 | 1 | 3 |
+| Obstacles | aucun | 4 | 8 | 5 blocs de glace |
+| Vitesse max des ennemis (joueur : 6) | rival 3.4 | 3 | 4.4, puis 5.2 au 10e repas | 2.6, rival 3.6 |
+| Sol | normal | normal | normal | glissant (force × 0,35 pour tous) |
 
 ## Règles de mort
-- La tête du joueur touche un ennemi ou un obstacle.
-- La tête d'un ennemi errant touche n'importe quelle partie du joueur.
-- Un chasseur ne tue qu'en touchant la tête du joueur : un long corps ne peut pas être protégé,
-  et le niveau 3 serait impossible à gagner (vérifié avec un joueur automatique).
-- Les bords et le corps du joueur ne tuent pas.
-- Aucune mort pendant le décompte. Un chasseur qui apparaît en cours de partie est inoffensif 2 s.
-- Les ennemis ne mangent pas et ne meurent pas.
+Seuls les serpents **au moins aussi longs** que le joueur sont dangereux.
+- La tête du joueur touche un obstacle (sauf en fantôme) ou un serpent dangereux.
+- La tête d'un errant ou du rival dangereux touche n'importe quelle partie du joueur.
+- Un chasseur ne tue qu'en touchant la tête du joueur : un long corps ne peut pas être protégé.
+- Les bords ne tuent pas.
+- Aucune mort pendant le décompte. Un serpent qui apparaît en cours de partie est inoffensif 2 s.
+- L'écran « Perdu » indique la cause de la mort.
+
+## Équilibrage
+Vérifié avec un joueur automatique (8 parties par niveau, sans tenir compte de la glisse) :
+8 victoires au Jardin, 5 au Marais, 4 au Volcan, 3 sur la Glace.
 
 ## Tâches
 - [x] Étape 0 : spécification
@@ -65,3 +96,4 @@ Cinq fruits sont toujours présents.
 - [x] Tâche 4 : niveaux, ennemis, obstacles, règles de mort
 - [x] Tâche 5 : sons
 - [x] Tâche 6 : animations et présentation
+- [x] Tâche 7 : souris (`evade`), serpent rival, manger ou être mangé, bonus, combo, niveau Glace

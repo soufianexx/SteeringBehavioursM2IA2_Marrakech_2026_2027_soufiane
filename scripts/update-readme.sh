@@ -18,6 +18,7 @@ KNOWN_DESCRIPTIONS = {
     "3-Arrival": "Comportement **Arrival** avec zone de freinage",
     "3-Arrival_correction": "Correction **Arrival** + démonstrations `Snake` / `SnakeWander`",
     "4-Wander": "Comportement **Wander** avec traînée et sprite",
+    "11-Fourmis": "Jeu *Phéromia* : fourmis, phéromones, path following, évitement, séparation, prédateurs et apprentissage par renforcement (Double DQN)",
 }
 
 entries = []

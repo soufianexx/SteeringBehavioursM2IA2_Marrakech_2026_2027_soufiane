@@ -647,3 +647,73 @@ Avant toute modification de code :
   - `5-1-ScalarProjection/index.html` (version du prof) charge un `vehicle.js` absent du dépôt.
 - **Prochaines étapes** :
   - Mettre `2-PursueEvade` et `3-Arrival` en conformité avec `ARCHITECTURE.md`, si demandé.
+
+### Passation #28 — 2026-11-24
+- **Assistant sortant** : Claude
+- **Travail effectué** (branche `mon-travail`) :
+  - `5-3-PathFollowingComplex` : classe `CircuitGenerator`, curseur **Complexité du circuit** et bouton **Nouveau circuit**.
+- **Fichiers créés / modifiés** : `circuitGenerator.js`, `tests/circuit.test.mjs` (créés) ; `sketch.js`, `index.html`, `tests/snake.test.mjs`, `README.md` (modifiés) dans `5-3-PathFollowingComplex`.
+- **Décisions prises** :
+  - `CircuitGenerator` ne fait que du calcul (rien d'affiché ni d'animé) : ce n'est donc pas un `Vehicle`.
+  - Le générateur aléatoire a sa propre graine, pour que le curseur transforme un même circuit.
+- **Points d'attention / bugs connus** :
+  - Au-delà de 8, la complexité augmente peu : les tracés trop serrés sont rejetés. Avec une grande largeur de circuit, des portions de route peuvent se recouvrir.
+  - 9/9 tests unitaires passent.
+
+### Passation #29 — 2026-11-24
+- **Assistant sortant** : Claude
+- **Travail effectué** (branche `mon-travail`) : `6-ObstacleAvoidance`, voir `6-specification.md`.
+  - `avoid()` à plusieurs rayons avec zone critique, deux modes, panneau, debug.
+  - Corrections : `separate()` (noms de propriétés), `boundaries()` (renvoie la force), `avoid()` sans obstacle.
+  - `Obstacle extends Vehicle`, `Target` dans `target.js`, `p5.sound` retiré de la page.
+- **Fichiers créés / modifiés** : `vehicle.js`, `obstacle.js`, `target.js`, `sketch.js`, `index.html`, `style.css`, `6-specification.md`.
+- **Points d'attention / bugs connus** :
+  - Avec plusieurs rayons et une zone à 100 %, les vaisseaux évitent mieux mais se bloquent plus souvent entre deux obstacles. Réduire la largeur de la zone compense.
+  - Quand le point `ahead` dépasse le centre d'un obstacle, la force pousse vers l'avant : limite de l'algorithme d'origine.
+
+### Passation #30 — 2026-11-25 (travail interrompu, repris en #31)
+- **Assistant sortant** : Claude
+- **Objectif** : mini-projet `11-Fourmis`, jeu *Phéromia*. Spécification complète : `11-Fourmis/PROMPT.md`.
+- **Fait, écrit mais jamais exécuté** : `vehicle.js`, `reglages.js`, `reseauNeurones.js`, `cerveauColonie.js` (Double DQN), `pheromone.js`, `piste.js`, `fourmi.js`, `fourmiJoueur.js`, `predateur.js`, `araignee.js`, `scarabee.js`, `nid.js`, `nourriture.js`, `obstacle.js`, `particule.js`, `texteFlottant.js`.
+- **Reste à écrire** :
+  - `terrain.js` : 3 terrains (Prairie, Sous-bois, Dunes), texture pré-dessinée hors écran, objectif, durée du jour, nombre d'ennemis.
+  - `monde.js` : toutes les entités et les règles, sans affichage d'interface (pour pouvoir entraîner le réseau en accéléré).
+  - `cameraMonde.js`, `sons.js`, `panneau.js`, `hud.js`, `vueCerveau.js`, `ecrans.js`, `sceneMenu.js`, `fourmiMenu.js`, `jeu.js`, `sketch.js`, `index.html`, `style.css`.
+  - `cerveauEntraine.js` (`const CERVEAU_ENTRAINE = reseau.versObjet()`) : à générer en entraînant dans le navigateur.
+- **Contrat attendu de `Monde`** (déjà utilisé par les classes écrites) :
+  - propriétés `largeur`, `hauteur` (2600 x 1700), `nid`, `fourmis`, `nourritures`, `obstacles`, `predateurs`, `pistes`, `alertes`, `cerveau`, `score` ;
+  - méthodes `ajouterAlerte(x, y)`, `mordre(fourmi, araignee)`, `bousculer(fourmi)` (lâche sa charge), `tuerPredateur(p)` (laisse une réserve `proie`), `evenement(type, entite)` ;
+  - à chaque pas, par fourmi : `percevoirVoisins`, `decider` toutes les `Fourmi.PERIODE` frames (décalées par `id`), `applyBehaviors`, `update`, `empecherPenetration`, `deposerPheromones` ; par prédateur : `applyBehaviors`, `update`, `agir` ;
+  - ramassage au contact : `charge` = couleur, +1 / 10 points ; `piste` = celle de la réserve si elle est vivante, sinon nouvelle `Piste` dont `auteur` est la fourmi ; dépôt dans le rayon du nid : +2,5 / 25 points, `piste.complete = true` si elle en est l'auteur, `guide = null` ;
+  - mort : `memoriser(..., -3, ..., true)` ; rangs recalculés toutes les 60 frames ; une naissance toutes les 4 portions.
+- **Points d'attention** : le prompt demande aussi la mise à jour du `README.md` racine (table et journal) à la fin. Node absent de la machine : utiliser `Code.exe` avec `ELECTRON_RUN_AS_NODE=1`, et Edge headless pour les tests.
+
+### Passation #31 — 2026-11-26
+- **Assistant sortant** : Claude
+- **Travail effectué** (branche `mon-travail`) : `11-Fourmis` terminé et jouable (voir `11-Fourmis/README.md` et `PROMPT.md`).
+  - Fichiers ajoutés depuis la passation #30 : `terrain.js`, `monde.js`, `luciole.js`, `cameraMonde.js`, `sons.js`, `panneau.js`, `hud.js`, `vueCerveau.js`, `fourmiMenu.js`, `sceneMenu.js`, `ecrans.js`, `jeu.js`, `sketch.js`, `index.html`, `style.css`, `cerveauEntraine.js`, `README.md`.
+  - `cerveauEntraine.js` : poids obtenus en entraînant le réseau 26 minutes simulées sur les 3 terrains (Edge headless). Évaluation sans apprentissage, 3 min : 404, 338 et 126 portions (Prairie, Sous-bois, Dunes).
+- **Décisions prises** :
+  - `Monde` ne dépend pas de l'interface : on peut l'avancer en accéléré (`monde.pas()`) pour entraîner ou tester.
+  - Récompense de potentiel pour s'éloigner du nid à vide : sans elle, le cerveau entraîné restait au nid au démarrage.
+  - En mode Jouer, l'objectif compte les portions rapportées par le joueur et son escouade (la colonie seule le remplissait sans le joueur).
+  - p5 1.7 place le canvas dans le premier `<main>` : le HUD est un `<div>`.
+  - `CameraMonde`, `Terrain`, `Piste` et `ReseauNeurones` ne sont pas des `Vehicle` (calcul ou repère, rien d'animé).
+- **Points d'attention / bugs connus** :
+  - L'apprentissage DQN reste instable d'un essai à l'autre (récolte très variable d'une minute à l'autre).
+  - La population peut monter à 150 (naissances) : au-delà de 100 fourmis et à vitesse ×8, la simulation ralentit.
+  - Les polices viennent de Google Fonts ; hors ligne, les polices du système les remplacent.
+
+### Passation #32 — 2026-11-30
+- **Assistant sortant** : Claude
+- **Travail effectué** (branche `mon-travail`) : améliorations du jeu *Ondula* dans `3-Arrival` (tâche 7 de `3-Arrival/specification.md`, qui décrit toutes les règles).
+  - Nouveaux fichiers : `proie.js` (souris), `snakeRival.js`, `bonus.js`.
+  - Modifiés : `jeu.js` (repas, dévoration, bonus, combo, réapparitions, cause de mort), `snakeErrant.js` (contexte `ctx`, `applyBehaviors`, fuite, étiquette de longueur), `snakeChasseur.js`, `snakeJoueur.js` (`adherence`), `niveau.js` (niveau 4 Glace), `fruit.js` et `obstacle.js` (`extends Vehicle`), `sons.js`, `ecrans.js`, `style.css`, `index.html`.
+- **Décisions prises** :
+  - Seuls les serpents au moins aussi longs que le joueur sont dangereux ; un serpent dévoré revient avec la longueur du joueur + 5.
+  - Volcan : chasseurs de 26 anneaux au départ (ils fuient), renfort de 45 au 10e repas. Avec 34 ou 40 anneaux, le joueur automatique mourait presque toujours.
+  - Les souris comptent comme un repas pour l'objectif.
+- **Points d'attention / bugs connus** :
+  - Équilibrage vérifié seulement avec un joueur automatique (Edge headless) ; pas encore joué à la main.
+  - Les icônes des bonus sont des emojis dessinés dans le canvas : leur rendu dépend des polices du système.
+  - Le curseur « Anneaux » du panneau change la longueur du joueur en pleine partie, donc la règle manger / être mangé.

@@ -2,24 +2,36 @@
   Niveau : ses règles (ennemis, obstacles, objectif) et son décor animé
 */
 class Niveau {
+  // anneauxEnnemis : longueur des errants et chasseurs ; le joueur commence à 30 anneaux.
+  // adherence : 1 = sol normal, moins = glisse
   static DEFINITIONS = {
     1: {
-      nom: "Jardin", description: "Une balade gourmande, sans danger.", objectif: 10,
+      nom: "Jardin", description: "Un rival gourmand vous dispute les fruits.", objectif: 10,
       errants: 0, chasseurs: 0, renfortAu: null, obstacles: 0, anneauxEnnemis: 0,
-      vitesse: 0, vitesseRenfort: 0,
+      vitesse: 0, vitesseRenfort: 0, anneauxRenfort: 0,
+      rivaux: 1, anneauxRival: 14, vitesseRival: 3.4, proies: 2, adherence: 1,
       fond: ["#0b2f2a", "#14553f"], lueur: "#d9ff8a", couleurObstacle: "#5b7f5a"
     },
     2: {
-      nom: "Marais", description: "Un serpent rôde entre les rochers.", objectif: 15,
-      errants: 1, chasseurs: 0, renfortAu: null, obstacles: 4, anneauxEnnemis: 15,
-      vitesse: 3, vitesseRenfort: 3,
+      nom: "Marais", description: "Un grand serpent rôde entre les rochers.", objectif: 15,
+      errants: 1, chasseurs: 0, renfortAu: null, obstacles: 4, anneauxEnnemis: 40,
+      vitesse: 3, vitesseRenfort: 3, anneauxRenfort: 0,
+      rivaux: 0, anneauxRival: 0, vitesseRival: 0, proies: 2, adherence: 1,
       fond: ["#14213d", "#2b1b4d"], lueur: "#7fe7ff", couleurObstacle: "#4f6d8f"
     },
     3: {
-      nom: "Volcan", description: "Des chasseurs vous traquent. Tenez bon !", objectif: 20,
-      errants: 0, chasseurs: 2, renfortAu: 10, obstacles: 8, anneauxEnnemis: 12,
-      vitesse: 4.4, vitesseRenfort: 5.2,
+      nom: "Volcan", description: "Dévorez les chasseurs… ils reviennent plus grands !", objectif: 20,
+      errants: 0, chasseurs: 2, renfortAu: 10, obstacles: 8, anneauxEnnemis: 26,
+      vitesse: 4.4, vitesseRenfort: 5.2, anneauxRenfort: 45,
+      rivaux: 0, anneauxRival: 0, vitesseRival: 0, proies: 1, adherence: 1,
       fond: ["#1a0a12", "#5a1a12"], lueur: "#ffb347", couleurObstacle: "#8a4a3a"
+    },
+    4: {
+      nom: "Glace", description: "Le sol glisse, un rival et un errant vous attendent.", objectif: 18,
+      errants: 1, chasseurs: 0, renfortAu: null, obstacles: 5, anneauxEnnemis: 36,
+      vitesse: 2.6, vitesseRenfort: 2.6, anneauxRenfort: 0,
+      rivaux: 1, anneauxRival: 22, vitesseRival: 3.6, proies: 3, adherence: 0.35,
+      fond: ["#0d2a4a", "#5d8fb8"], lueur: "#e8f6ff", couleurObstacle: "#9fd3f2"
     }
   };
 
@@ -40,11 +52,14 @@ class Niveau {
   update(dt) {
     this.temps += dt;
     for (const p of this.poussieres) {
-      // lucioles qui flottent au jardin, bulles et braises qui montent ailleurs
-      const montee = this.numero === 1 ? 0.2 : 1 + 0.8 * (this.numero - 2);
+      // lucioles qui flottent au jardin, bulles et braises qui montent, neige qui tombe
+      const montee = { 1: 0.2, 2: 1, 3: 1.8, 4: -1.2 }[this.numero];
       p.y -= p.vitesse * montee * dt * 2;
       if (p.y < -0.02) {
         p.y = 1.02;
+        p.x = random(1);
+      } else if (p.y > 1.02) {
+        p.y = -0.02;
         p.x = random(1);
       }
     }
@@ -63,7 +78,8 @@ class Niveau {
 
     if (this.numero === 1) this.showHerbes();
     else if (this.numero === 2) this.showBrume();
-    else this.showLave();
+    else if (this.numero === 3) this.showLave();
+    else this.showGlace();
     this.showPoussieres();
   }
 
@@ -88,6 +104,25 @@ class Niveau {
         circle(x, y, p.taille);
       }
     }
+    pop();
+  }
+
+  // reflets qui glissent sur la glace et givre sur les bords
+  showGlace() {
+    const ctx = drawingContext;
+    push();
+    noStroke();
+    for (let i = 0; i < 7; i++) {
+      const x = ((i * 0.19 + this.temps * 0.02) % 1.3 - 0.15) * width;
+      fill(255, 255, 255, 10 + 5 * (i % 3));
+      quad(x, 0, x + 60 + i * 12, 0, x - 200 + i * 12, height, x - 260, height);
+    }
+    const rayon = Math.hypot(width, height) / 2;
+    const g = ctx.createRadialGradient(width / 2, height / 2, rayon * 0.6, width / 2, height / 2, rayon);
+    g.addColorStop(0, "rgba(230, 246, 255, 0)");
+    g.addColorStop(1, "rgba(230, 246, 255, 0.28)");
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, width, height);
     pop();
   }
 

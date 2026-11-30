@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Phéromia</title>
+
+    <!-- polices facultatives : sans connexion, les polices du système prennent le relais -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="stylesheet" media="print" onload="this.media='all'"
+      href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Rubik:wght@400;500;700&display=swap">
+    <link rel="stylesheet" type="text/css" href="style.css">
+
+    <script src="libraries/p5.min.js"></script>
+    <script src="reglages.js"></script>
+    <script src="vehicle.js"></script>
+    <script src="reseauNeurones.js"></script>
+    <script src="cerveauEntraine.js"></script>
+    <script src="cerveauColonie.js"></script>
+    <script src="obstacle.js"></script>
+    <script src="nourriture.js"></script>
+    <script src="nid.js"></script>
+    <script src="pheromone.js"></script>
+    <script src="piste.js"></script>
+    <script src="particule.js"></script>
+    <script src="texteFlottant.js"></script>
+    <script src="luciole.js"></script>
+    <script src="fourmi.js"></script>
+    <script src="fourmiJoueur.js"></script>
+    <script src="fourmiMenu.js"></script>
+    <script src="predateur.js"></script>
+    <script src="araignee.js"></script>
+    <script src="scarabee.js"></script>
+    <script src="terrain.js"></script>
+    <script src="monde.js"></script>
+    <script src="cameraMonde.js"></script>
+    <script src="sons.js"></script>
+    <script src="panneau.js"></script>
+    <script src="hud.js"></script>
+    <script src="vueCerveau.js"></script>
+    <script src="sceneMenu.js"></script>
+    <script src="ecrans.js"></script>
+    <script src="jeu.js"></script>
+    <script src="sketch.js"></script>
+  </head>
+  <body>
+    <div id="hud" hidden>
+      <section class="carte-hud">
+        <p id="hud-terrain" class="carte-hud__terrain"></p>
+        <p class="carte-hud__score"><span id="hud-score">0</span> <small>points</small></p>
+        <div class="carte-hud__recolte"><span id="hud-recolte-nom">Récolte</span><b id="hud-recolte"></b></div>
+        <div class="barre"><i id="hud-barre"></i></div>
+        <ul class="rangs">
+          <li><i class="pastille pastille--ouvriere"></i><b id="hud-ouvrieres">0</b> ouvrières</li>
+          <li><i class="pastille pastille--eclaireuse"></i><b id="hud-eclaireuses">0</b> éclaireuses</li>
+          <li><i class="pastille pastille--leader"></i><b id="hud-leaders">0</b> leaders</li>
+        </ul>
+        <dl class="stats">
+          <div><dt>Pistes</dt><dd id="hud-pistes">0</dd></div>
+          <div><dt>Par minute</dt><dd id="hud-debit">0</dd></div>
+          <div><dt>Pertes</dt><dd id="hud-morts">0</dd></div>
+        </dl>
+      </section>
+
+      <section class="jour">
+        <div class="jour__ciel"><span id="hud-soleil" class="jour__astre"></span></div>
+        <p class="jour__ligne"><span id="hud-temps"></span><span id="hud-vies" class="vies"></span></p>
+        <p id="hud-suiveuses" class="jour__info"></p>
+      </section>
+
+      <div id="toasts" class="toasts" aria-live="polite"></div>
+      <nav id="outils" class="outils" aria-label="Outils"></nav>
+      <p class="raccourcis">Glisser : choisir · Espace : rallier · F : piste · G : alerte · Maj : courir · X : libérer · H : cinéma</p>
+    </div>
+
+    <aside id="panneau" class="panneau"></aside>
+
+    <aside id="cerveau" class="cerveau">
+      <header class="cerveau__entete">
+        <h2>Cerveau de la colonie</h2>
+        <p id="cerveau-titre"></p>
+      </header>
+      <canvas id="cerveau-canvas"></canvas>
+    </aside>
+
+    <div id="ecran"></div>
+  </body>
+</html>

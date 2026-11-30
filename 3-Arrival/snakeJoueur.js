@@ -13,6 +13,8 @@ class SnakeJoueur extends Snake {
     super(x, y, reglages.nbAnneaux, { r: 16, couleur1: "#9dffcf", couleur2: "#1f7bff" });
     this.tempsBoost = 0;
     this.tempsRecharge = 0;
+    // 1 = sol normal ; sur la glace la tête accélère et tourne moins (elle glisse)
+    this.adherence = 1;
     this.appliquerReglages();
   }
 
@@ -43,7 +45,7 @@ class SnakeJoueur extends Snake {
   appliquerReglages() {
     const boost = this.enBoost;
     this.tete.maxSpeed = reglages.vitesseTete * (boost ? SnakeJoueur.BOOST_VITESSE : 1);
-    this.tete.maxForce = reglages.forceTete * (boost ? SnakeJoueur.BOOST_FORCE : 1);
+    this.tete.maxForce = reglages.forceTete * (boost ? SnakeJoueur.BOOST_FORCE : 1) * this.adherence;
 
     // pendant le boost, les anneaux doivent pouvoir suivre la tête
     const vitesseAnneaux = boost
